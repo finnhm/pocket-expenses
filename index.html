@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b55">
+  <meta name="description" content="A simple, private expense tracker that works offline.">
+  <title>Pocket — Expense Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">p</span>Pocket</a>
+      <div class="actions">
+        <button type="button" id="installBtn" class="btn" hidden>Install app</button>
+        <button type="button" class="btn" data-open="settings">Settings</button>
+      </div>
+    </header>
+    <nav class="tabs" aria-label="Pages"><a href="#activity">Activity</a><a href="#dashboard">Dashboard</a></nav>
+    <section class="summary" aria-label="Summary">
+      <div class="balance"><h1>This month</h1><p id="monthTotal"></p><small id="todayLabel"></small></div>
+      <dl>
+        <div><dt>Money in</dt><dd id="monthIn" class="income"></dd></div>
+        <div><dt>Money out</dt><dd id="monthOut"></dd></div>
+        <div><dt>All-time balance</dt><dd id="allTotal"></dd></div>
+      </dl>
+    </section>
+    <section class="quick" aria-labelledby="formTitle">
+      <h2 id="formTitle">Add an expense</h2>
+      <form id="expenseForm">
+        <div class="type-toggle" role="radiogroup" aria-label="Entry type">
+          <label><input type="radio" name="type" value="expense" checked><span>Expense</span></label>
+          <label><input type="radio" name="type" value="income"><span>Income</span></label>
+        </div>
+        <div class="fields">
+          <div><label for="amount">Amount</label><div class="amount-input"><span id="currencySymbol">$</span><input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" enterkeyhint="next" required></div></div>
+          <div class="grow"><label for="title">Description</label><input id="title" name="title" maxlength="60" enterkeyhint="done" required></div>
+          <div><label for="category">Category</label><div class="with-add"><select id="category" name="category"></select><button type="button" id="addCategory" aria-label="Add category">＋</button></div></div>
+          <div><label for="account" id="accountLabel">Paid from</label><div class="with-add"><select id="account" name="account"></select><button type="button" id="addAccount" aria-label="Add account">＋</button></div></div>
+          <div><label for="date">Date</label><input id="date" name="date" type="date" required></div>
+          <button class="submit-btn" type="submit">Add expense </button>
+        </div>
+      </form>
+      <details id="bulkBox">
+        <summary>Add several at once</summary>
+        <fieldset class="same"><legend>Same for every line</legend><div><label><input type="checkbox" data-fix="date" checked> Date</label><input type="date" id="bulkDate" aria-label="Date for every line"></div><div><label><input type="checkbox" data-fix="type" checked> Type</label><select id="bulkType" aria-label="Type for every line"><option value="expense">Expense</option><option value="income">Income</option></select></div><div><label><input type="checkbox" data-fix="category" checked> Category</label><select id="bulkCategory" aria-label="Category for every line"></select></div><div><label><input type="checkbox" data-fix="account" checked> Account</label><select id="bulkAccount" aria-label="Account for every line"></select></div></fieldset>
+        <label for="bulkText" id="bulkFormat"></label>
+        <textarea id="bulkText" rows="6" spellcheck="false"></textarea>
+        <p id="bulkPreview" role="status"></p>
+        <button type="button" id="bulkBtn" class="btn primary">Add lines</button>
+      </details>
+    </section>
+    <section class="activity">
+      <div class="toolbar">
+        <h2>Activity <span id="entryCount"></span></h2>
+        <button type="button" id="filterToggle" class="btn" aria-expanded="false">Filters</button>
+        <button type="button" id="clearFilters" class="btn" hidden>Clear filters</button>
+        <button type="button" id="exportBtn" class="btn">Export CSV</button>
+      </div>
+      <div class="sheet-wrap"><table class="sheet"><thead><tr><th data-col="date"><button type="button" data-sort="date">Date</button></th><th data-col="title"><button type="button" data-sort="title">Description</button></th><th data-col="type"><button type="button" data-sort="type">Type</button></th><th data-col="category"><button type="button" data-sort="category">Category</button></th><th data-col="account"><button type="button" data-sort="account">Account</button></th><th data-col="amount"><button type="button" data-sort="amount">Amount</button></th><th><span class="sr-only">Actions</span></th></tr>
+<tr class="filters"><td><select id="monthFilter" aria-label="Filter by month"></select></td><td><input id="search" type="search" placeholder="Search" aria-label="Search descriptions"></td><td><select id="typeFilter" aria-label="Filter by type"><option value="">All</option><option value="expense">Expense</option><option value="income">Income</option></select></td><td><select id="filter" aria-label="Filter by category"></select></td><td><select id="accountFilter" aria-label="Filter by account"></select></td><td><input id="minAmount" type="number" min="0" step="any" placeholder="Min" aria-label="Minimum amount"></td><td></td></tr></thead><tbody id="expenseList"></tbody><tfoot><tr><td colspan="5" id="sheetCount"></td><td id="sheetTotal" class="num"></td><td></td></tr></tfoot></table></div>
+      <div id="emptyState" class="empty-state"><h3></h3><p></p></div>
+    </section>
+    <div id="dashboard" hidden>
+      <label class="dash-month">Month <select id="dashMonth"></select></label>
+      <section class="card"><h2>Category trends</h2><div class="controls"><label>Show <select id="ovType"><option value="expense">Spending</option><option value="income">Income</option></select></label><label>Months <select id="ovRange"><option value="6">6</option><option value="3">3</option><option value="12">12</option></select></label><label>Account <select id="ovAccount"><option value="">All</option></select></label><label>Sort by <select id="ovSort"><option value="total">Highest total</option><option value="change">Biggest rise</option><option value="name">Name</option></select></label></div><div id="ovCats" class="controls" aria-label="Categories to include"></div><div class="scroll"><table id="overview"></table></div><p class="note" id="ovNote"></p></section>
+      <section class="card"><h2>Insights</h2><ul id="insights"></ul></section>
+      <section class="card"><h2>Spending by category</h2><div id="catBars"></div></section>
+      <section class="card"><h2>Money in and out over 12 months</h2><p class="key"><span class="in"></span>In <span class="out"></span>Out</p><div class="scroll"><div id="trend"></div></div></section>
+    </div>
+    <footer>Your entries stay on this device. Back them up in Settings.</footer>
+  </main>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button type="button" class="btn" data-close>Close</button></div>
+    <h3>Backup</h3>
+    <div class="actions"><button type="button" id="backupBtn" class="btn">Back up data</button><button type="button" id="restoreBtn" class="btn">Restore backup</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+    <h3>Categories and accounts</h3>
+    <div id="manageList"></div>
+  </dialog>
+  <div id="toast" role="status" hidden><span></span><button type="button" hidden>Undo</button></div>
+  <script src="app.js"></script>
+</body>
+</html>
